@@ -3,7 +3,7 @@ name: Build SahneKitap APK
 on:
   push:
     paths:
-      - "SahneKitap_Android_Starter.zip"
+      - "**.zip"
       - ".github/workflows/build-apk.yml"
   workflow_dispatch:
 
@@ -17,13 +17,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack SahneKitap source
+      - name: Locate and unpack SahneKitap source
+        shell: bash
         run: |
-          test -f SahneKitap_Android_Starter.zip
+          echo "Repository files:"
+          find . -maxdepth 3 -type f -print
+          ZIP_FILE="$(find . -maxdepth 4 -type f -iname '*.zip' -print -quit)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "::error::No ZIP archive found in repository."
+            exit 1
+          fi
+          echo "Using archive: $ZIP_FILE"
           mkdir source
-          unzip -q SahneKitap_Android_Starter.zip -d source
-          test -d source/SahneKitap
-          cp -a source/SahneKitap/. .
+          unzip -q "$ZIP_FILE" -d source
+          PROJECT_DIR="$(find source -maxdepth 3 -type f -name settings.gradle.kts -printf '%h\n' -quit)"
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "::error::settings.gradle.kts not found in archive."
+            exit 1
+          fi
+          cp -a "$PROJECT_DIR"/. .
+          test -f app/build.gradle.kts
+          test -f settings.gradle.kts
 
       - name: Set up Java
         uses: actions/setup-java@v4
