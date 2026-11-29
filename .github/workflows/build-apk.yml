@@ -39,6 +39,17 @@ jobs:
           test -f app/build.gradle.kts
           test -f settings.gradle.kts
 
+      - name: Patch Android compatibility errors
+        shell: bash
+        run: |
+          TTS_FILE="app/src/main/java/com/sahnekitap/app/playback/TtsReader.kt"
+          SERVICE_FILE="app/src/main/java/com/sahnekitap/app/playback/PlaybackForegroundService.kt"
+          sed -i 's/TextToSpeech\.Engine\.KEY_PARAM_RATE/"rate"/g' "$TTS_FILE"
+          sed -i 's/TextToSpeech\.Engine\.KEY_PARAM_PITCH/"pitch"/g' "$TTS_FILE"
+          sed -i 's/android\.R\.drawable\.ic_media_stop/android.R.drawable.ic_menu_close_clear_cancel/g' "$SERVICE_FILE"
+          echo "Applied compatibility fixes:"
+          grep -n 'putFloat\|addAction(android.R' "$TTS_FILE" "$SERVICE_FILE"
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
