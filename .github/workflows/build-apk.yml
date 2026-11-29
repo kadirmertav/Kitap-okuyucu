@@ -21,8 +21,8 @@ jobs:
         shell: bash
         run: |
           echo "Repository files:"
-          find . -maxdepth 3 -type f -print
-          ZIP_FILE="$(find . -maxdepth 4 -type f -iname '*.zip' -print -quit)"
+          find . -maxdepth 4 -type f -print
+          ZIP_FILE="$(find . -maxdepth 5 -type f -iname '*.zip' -print -quit)"
           if [ -z "$ZIP_FILE" ]; then
             echo "::error::No ZIP archive found in repository."
             exit 1
@@ -30,7 +30,7 @@ jobs:
           echo "Using archive: $ZIP_FILE"
           mkdir source
           unzip -q "$ZIP_FILE" -d source
-          PROJECT_DIR="$(find source -maxdepth 3 -type f -name settings.gradle.kts -printf '%h\n' -quit)"
+          PROJECT_DIR="$(find source -maxdepth 4 -type f -name settings.gradle.kts -printf '%h\n' -quit)"
           if [ -z "$PROJECT_DIR" ]; then
             echo "::error::settings.gradle.kts not found in archive."
             exit 1
@@ -45,11 +45,20 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          if [ -z "$ANDROID_HOME" ]; then
+            echo "::error::ANDROID_HOME is not configured on this runner."
+            exit 1
+          fi
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          if [ -z "$SDKMANAGER" ]; then
+            echo "::error::sdkmanager not found under ANDROID_HOME."
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses || true
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
